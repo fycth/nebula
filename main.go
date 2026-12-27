@@ -120,6 +120,11 @@ func Main(c *config.C, configTest bool, buildVersion string, l *slog.Logger, dev
 		}
 	}
 
+	multicast, err := parseMulticast(c, pki.getCertState())
+	if err != nil {
+		return nil, err
+	}
+
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// All non system modifying configuration consumption should live above this line
 	// tun config, listeners, anything modifying the computer should be below
@@ -346,6 +351,7 @@ func Main(c *config.C, configTest bool, buildVersion string, l *slog.Logger, dev
 		reQueryWait:           c.GetDuration("timers.requery_wait_duration", defaultReQueryWait),
 		DropLocalBroadcast:    c.GetBool("tun.drop_local_broadcast", false),
 		DropMulticast:         c.GetBool("tun.drop_multicast", false),
+		multicast:             multicast,
 		routines:              routines,
 		MessageMetrics:        messageMetrics,
 		version:               buildVersion,
@@ -377,7 +383,7 @@ func Main(c *config.C, configTest bool, buildVersion string, l *slog.Logger, dev
 				"handshakes.try_interval", "handshakes.retries", "handshakes.trigger_buffer",
 				// TODO: consider making responder caps reloadable (with proper shrink/drain handling).
 				"handshakes.max_pending_responders", "handshakes.max_responders_per_peer",
-				"tun.drop_local_broadcast", "tun.drop_multicast",
+				"tun.drop_local_broadcast", "tun.drop_multicast", "multicast",
 			)
 			r.RestartRequiredIfChanged(osStartupOnlyKeys...)
 		})

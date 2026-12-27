@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/netip"
+	"slices"
 	"time"
 
 	"golang.org/x/net/ipv6"
@@ -490,8 +491,12 @@ func (f *Interface) handleOutsideMessagePacket(hostinfo *HostInfo, messageCounte
 		return
 	}
 
-	dropReason := f.firewall.Drop(rxc.fwPacket.Packet, true, hostinfo, f.pki.GetCAPool(), rxc.ctCache.Get())
-	if dropReason != nil {
+	fp := rxc.fwPacket
+	if f.multicast != nil && fp.LocalAddr.IsMulticast() {
+		if !slices.Contains(f.multicast.recipients(fp.LocalAddr, fp.LocalPort, fp), fp.RemoteAddr) || !f.allowMulticast(fp.Packet, true, hostinfo) {
+			return
+		}
+	} else if dropReason := f.firewall.Drop(rxc.fwPacket.Packet, true, hostinfo, f.pki.GetCAPool(), rxc.ctCache.Get()); dropReason != nil {
 		f.rejectOutside(out, hostinfo.ConnectionState, hostinfo, rxc.nb, rxc.scratch, rxc.q)
 		if f.l.Enabled(context.Background(), slog.LevelDebug) {
 			hostinfo.logger(f.l).Debug("dropping inbound packet", "fwPacket", rxc.fwPacket, "reason", dropReason)

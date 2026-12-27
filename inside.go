@@ -74,8 +74,13 @@ func (f *Interface) consumeInsidePacket(pkt tio.Packet, fwPacket *firewall.Parse
 		return
 	}
 
-	// Ignore multicast packets
+	// Explicit multicast groups take precedence over unsafe routes.
 	if f.dropMulticast && fwPacket.RemoteAddr.IsMulticast() {
+		return
+	}
+
+	if f.multicast != nil && fwPacket.RemoteAddr.IsMulticast() {
+		f.sendMulticast(pkt, fwPacket, nb, sendBatch)
 		return
 	}
 

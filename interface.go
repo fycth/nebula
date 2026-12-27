@@ -43,6 +43,7 @@ type InterfaceConfig struct {
 	connectionManager  *connectionManager
 	DropLocalBroadcast bool
 	DropMulticast      bool
+	multicast          multicastTable
 	routines           int
 	MessageMetrics     *MessageMetrics
 	version            string
@@ -87,6 +88,7 @@ type Interface struct {
 	myVpnNetworksTable    *bart.Lite
 	dropLocalBroadcast    bool
 	dropMulticast         bool
+	multicast             multicastTable
 	routines              int
 	disconnectInvalid     atomic.Bool
 	closed                atomic.Bool
@@ -236,6 +238,7 @@ func NewInterface(ctx context.Context, c *InterfaceConfig) (*Interface, error) {
 		lightHouse:            c.lightHouse,
 		dropLocalBroadcast:    c.DropLocalBroadcast,
 		dropMulticast:         c.DropMulticast,
+		multicast:             c.multicast,
 		routines:              c.routines,
 		version:               c.version,
 		writers:               make([]udp.Conn, c.routines),
